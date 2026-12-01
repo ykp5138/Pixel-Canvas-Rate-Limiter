@@ -4,18 +4,29 @@ import { PALETTE, type ClientMessage, type PixelUpdate, type ServerMessage } fro
 
 // ---------- User ID ----------
 
+// crypto.randomUUID only exists on secure pages (HTTPS or localhost); the live demo is plain HTTP.
+function newUserId(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  // Same format (UUID v4) built from getRandomValues, which works on any page
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40; // version 4
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80; // variant
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 // Stored in localStorage so all tabs in a browser share one ID (and one cooldown).
 function getOrCreateUserId(): string {
   const KEY = "pixel-canvas-user-id";
   try {
     const existing = localStorage.getItem(KEY);
     if (existing) return existing;
-    const fresh = crypto.randomUUID();
+    const fresh = newUserId();
     localStorage.setItem(KEY, fresh);
     return fresh;
   } catch {
     // localStorage can be blocked (e.g. private mode); fall back to a per-tab ID.
-    return crypto.randomUUID();
+    return newUserId();
   }
 }
 
