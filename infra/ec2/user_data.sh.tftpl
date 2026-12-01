@@ -1,5 +1,5 @@
 #!/bin/bash
-# Runs once on first boot: installs Docker and starts Redis + the app.
+# Runs once on first boot: installs Docker and starts Redis, the app, and Caddy (HTTPS).
 set -euxo pipefail
 
 dnf install -y docker
@@ -11,8 +11,15 @@ docker run -d --name redis --network pixel --restart unless-stopped \
   -v redis-data:/data \
   redis:7-alpine redis-server --appendonly yes
 
+# Only reachable through Caddy; 127.0.0.1:3000 is for health checks on the server
 docker run -d --name app --network pixel --restart unless-stopped \
-  -p 80:3000 \
+  -p 127.0.0.1:3000:3000 \
   -e REDIS_URL=redis://redis:6379 \
   -e DRAIN_MS=0 \
   ${app_image}
+
+# Gets a certificate for the hostname, redirects HTTP to HTTPS, proxies HTTP and WebSockets to the app
+docker run -d --name caddy --network pixel --restart unless-stopped \
+  -p 80:80 -p 443:443 \
+  -v caddy-data:/data \
+  caddy:2 caddy reverse-proxy --from ${hostname} --to app:3000

@@ -1,10 +1,9 @@
 output "public_ip" {
-  value = aws_instance.app.public_ip
-
+  value = aws_eip.app.public_ip
 }
 
 output "url" {
-  value = "http://${aws_instance.app.public_ip}"
+  value = "https://${local.hostname}"
 }
 
 output "instance_id" {

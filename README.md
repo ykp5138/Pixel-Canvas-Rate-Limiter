@@ -6,7 +6,7 @@ A real-time multiplayer pixel canvas, in the spirit of r/place. Everyone shares 
 
 The canvas is small on purpose. The project is about what's behind it: scaling WebSockets across servers, finding and fixing a real performance bottleneck under load, surviving server and database failures, and deploying to AWS with infrastructure as code and CI/CD.
 
-**Live demo:** http://13.59.246.142 (a single small EC2 server; it may be offline when the AWS credits run out)
+**Live demo:** https://3-20-40-196.sslip.io (a single small EC2 server behind Caddy with a Let's Encrypt certificate; it may be offline when the AWS credits run out)
 
 ## Results at a glance
 
@@ -58,7 +58,6 @@ The app servers keep no canvas state, so any server can be killed or added. The 
 - Long-lived WebSockets don't rebalance after a new server comes up.
 - The single-server EC2 deploy has a few seconds of downtime while containers swap.
 - There's no authentication: user IDs are random UUIDs.
-- The demo is served over plain HTTP.
 
 ## CI/CD
 
@@ -115,7 +114,7 @@ kubectl kustomize --load-restrictor LoadRestrictionsNone k8s | kubectl apply -f 
 
 **AWS** (Terraform, region us-east-2, AWS CLI profile `pixel`):
 ```sh
-terraform -chdir=infra/ec2 apply     # single EC2 server running the app + Redis
+terraform -chdir=infra/ec2 apply     # single EC2 server: app + Redis behind Caddy (HTTPS)
 ./infra/eks/up.ps1                   # EKS cluster + app (billed hourly)
 ./infra/eks/down.ps1                 # deletes the cluster, then lists anything still billing
 ```

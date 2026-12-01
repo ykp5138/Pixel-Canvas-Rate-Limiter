@@ -7,7 +7,7 @@ set -uo pipefail
 
 start_app() {
   docker run -d --name app --network pixel --restart unless-stopped \
-    -p 80:3000 \
+    -p 127.0.0.1:3000:3000 \
     -e REDIS_URL=redis://redis:6379 \
     -e DRAIN_MS=0 \
     "$1"
@@ -16,7 +16,7 @@ start_app() {
 # 0 when /readyz returns 200 within 30 s
 wait_healthy() {
   for _ in $(seq 1 30); do
-    if curl -sf http://localhost/readyz > /dev/null; then
+    if curl -sf http://localhost:3000/readyz > /dev/null; then
       return 0
     fi
     sleep 1
